@@ -1,0 +1,17 @@
+# Arquivo: SIMS_Project/services/analysis-service/requirements.txt
+# Bibliotecas Core para o Analysis Service (LCA, LCC, Recomendação)
+fastapi==0.103.2
+uvicorn[standard]==0.23.2
+python-dotenv
+psycopg2-binary
+
+# Bibliotecas de Ciência de Dados e LCA
+# Brightway é um framework LCA em Python que facilita a integração nativa [cite: 95]
+brightway2 # Core Framework para LCA
+pandas==2.0.3 # Para manipulação e análise de dados tabulares [cite: 34]
+numpy==1.25.2 # Para cálculo numérico eficiente [cite: 34]
+scikit-learn==1.3.0
+
+# Bibliotecas para Engenharia de Features de Materiais (maml, DScribe)
+maml # Python para Machine Learning de Materiais [cite: 15, 108]
+dscribe # Para descritores de ambiente local (Bispectrum, SOAP) [cite: 82, 108]

@@ -1,0 +1,16 @@
+# Arquivo: SIMS_Project/services/toxicology-service/requirements.txt
+# Bibliotecas científicas para QSAR/QSPR e Quimioinformática
+fastapi==0.103.2
+uvicorn[standard]==0.23.2
+python-dotenv
+psycopg2-binary
+
+# Bibliotecas Core para Toxicidade (TSP)
+# RDKit é a base para manipulação molecular e descritores.
+# NOTA: O RDKit tem dependências complexas. Usaremos um instalador conda/mamba no Dockerfile.
+# Por enquanto, listamos apenas as bibliotecas que podem ser instaladas via pip:
+scikit-learn==1.3.0 # Para algoritmos de ML QSAR/QSPR (usado pelo QSPRpred)
+pandas==2.0.3
+numpy==1.25.2
+QSPRpred # Biblioteca de modelagem QSAR/QSPR (depende de RDKit/scikit-learn)
+maml # (Materials Machine Learning) Para features avançadas de ciência de materiais

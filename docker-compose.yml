@@ -1,0 +1,121 @@
+
+services:
+  # 1. Broker de Mensagens Assíncronas (RabbitMQ / AMQP)
+  # [cite_start]Essencial para tarefas CPU-bound como LCA e QSAR, evitando timeouts[cite: 23, 25].
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: sims_rabbitmq
+    hostname: sims_rabbitmq
+    ports:
+      - "5672:5672" # Porta padrão AMQP
+      - "15672:15672" # Porta do Painel de Gerenciamento Web
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+    volumes:
+      # [cite_start]O RabbitMQ é a escolha para comunicação assíncrona[cite: 25].
+      - ./infrastructure/messaging/rabbitmq_definitions.json:/etc/rabbitmq/rabbitmq.config:ro
+
+  # 2. Data Lake (PostgreSQL - Banco de Dados)
+  # [cite_start]Usado para metadados, inventário de processo e dados de usuários, suportando Polyglot Persistence[cite: 32, 33].
+  postgres:
+    image: postgres:14-alpine
+    container_name: sims_data_lake
+    environment:
+      POSTGRES_USER: sims_user
+      POSTGRES_PASSWORD: sims_password
+      POSTGRES_DB: sims_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - sims_postgres_data:/var/lib/postgresql/data/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sims_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 3. API Gateway (Ponto de entrada síncrono)
+  # [cite_start]Desenvolvido em Java/Spring Boot (exemplo) para Back-end transacional[cite: 10].
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+    container_name: sims_api_gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - rabbitmq
+
+  # 4. Identification Service (CSM - Módulos 1 & 3)
+  # [cite_start]Serviço Python para busca química, padronização (SMILES/InChI) e Rate Limiting do PubChem[cite: 61, 71, 54].
+  identification-service:
+    build:
+      context: ./services/identification-service
+    container_name: sims_identification_service
+    ports:
+      - "8081:8081"
+    environment:
+      DB_HOST: postgres
+      DB_NAME: sims_db
+      DB_USER: sims_user
+      DB_PASS: sims_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 5. Toxicology Service (TSP - Módulo 2)
+  # [cite_start]Microsserviço CPU-bound que executa modelos QSAR complexos usando Python/RDKit/QSPRpred[cite: 10, 12, 78].
+  toxicology-service:
+    build:
+      context: ./services/toxicology-service
+    container_name: sims_toxicology_service
+    ports:
+      - "8082:8082"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_started
+      # [cite_start]Dependência do ID Service (CSM) para obter estruturas químicas[cite: 81].
+      identification-service:
+        condition: service_started
+
+  # 6. Analysis Service (LCA Engine - Módulo 4)
+  # [cite_start]Executa simulações LCA de alta latência e LCC/TCO[cite: 5, 23, 100].
+  analysis-service:
+    build:
+      context: ./services/analysis-service
+    container_name: sims_analysis_service
+    ports:
+      - "8083:8083"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      DB_HOST: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      # [cite_start]Dependência do TSP para receber scores de toxicidade (com confiança AD)[cite: 89, 115].
+      toxicology-service:
+        condition: service_started
+
+  # 7. Dashboard / Frontend (Módulo 5 - Streamlit)
+  # [cite_start]Interface de usuário para visualização e Score Card, recomendada para agilidade científica[cite: 120, 130].
+  dashboard:
+    build:
+      context: ./frontend/dashboard
+    container_name: sims_dashboard
+    ports:
+      # Mapeia a porta padrão do Streamlit (8501) para a porta 80 do host.
+      - "80:8501" 
+    depends_on:
+      # [cite_start]O Dashboard consulta o Gateway para obter resultados persistidos[cite: 115].
+      - api-gateway
+
+# ----------------------------------------------------------------------
+# Volumes (Apenas Armazenamento Persistente)
+# ----------------------------------------------------------------------
+volumes:
+  sims_postgres_data:

@@ -1,0 +1,12 @@
+# Arquivo: SIMS_Project/frontend/dashboard/requirements.txt
+# Framework principal para o Dashboard
+streamlit==1.27.2 # Framework de desenvolvimento rápido de dashboards 
+
+# Bibliotecas de Visualização e Análise
+pandas==2.0.3
+plotly-express==0.4.1 # Para gráficos interativos (scatter plots e barras) [cite: 122]
+matplotlib==3.8.0 # Para visualizações estatísticas estáticas [cite: 122]
+requests # Para realizar chamadas síncronas ao API Gateway
+
+# Dependências de Segurança e Configuração (se necessário)
+python-dotenv

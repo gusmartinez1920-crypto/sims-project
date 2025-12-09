@@ -1,0 +1,20 @@
+# Arquivo: SIMS_Project/services/analysis-service/environment.yml
+name: analysis-env
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - mamba
+  - brightway2      # Core LCA
+  - dscribe         # Features Avançadas
+  - pandas==2.0.3
+  - numpy==1.25.2
+  - pip
+  - pip:
+    - fastapi==0.103.2
+    - uvicorn[standard]==0.23.2
+    - python-dotenv
+    - psycopg2-binary
+    - scikit-learn==1.3.0
+    - maml          # ML de Materiais (necessário no pip, pois é mais novo/específico)
